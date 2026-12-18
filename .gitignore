@@ -10,3 +10,8 @@ dist/
 *.pdf
 *.user
 *.suo
+
+/target/
+*.der
+*.crt
+.env
