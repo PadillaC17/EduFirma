@@ -1,31 +1,27 @@
-name: Compilar EduFirma Windows
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
+name: EduFirma Rust
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
-
 jobs:
-  build:
-    runs-on: windows-latest
+  multifirma:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils libssl-dev
+      - run: python3 -m venv .venv && .venv/bin/pip install pymupdf==1.26.6
+      - run: cargo build --locked
+      - run: .venv/bin/python tools/verificar.py
+  windows:
+    runs-on: windows-latest
+    needs: multifirma
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
         with:
-          dotnet-version: '8.0.x'
-      - name: Generar icono EduFirma
-        shell: pwsh
-        run: ./tools/create-icon.ps1
-      - name: Publicar EXE autonomo
-        shell: pwsh
-        run: dotnet publish EduFirma/EduFirma.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o dist
-      - name: Subir ejecutable
-        uses: actions/upload-artifact@v4
-        with:
-          name: EduFirma-Windows-x64
-          path: dist/
+          name: EduFirma-Rust-Windows-x64
+          path: |
+            target/release/edufirma.exe
+            README.md
+            LICENSE
